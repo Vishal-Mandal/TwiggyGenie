@@ -15,7 +15,7 @@ PyJWT
 bcrypt
 
 # MCP Server & Client
-mcp
+mcp == 1.30.0
 
 # Agent (LangGraph + Gemini + MCP Adapters)
 langgraph
