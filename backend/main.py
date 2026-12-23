@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.auth.routes import router as auth_router
 from backend.commerce.routes import router as commerce_router
+from backend.agent.routes import router as agent_router
 from backend.commerce.simulator import run_simulator_loop
 from backend.config import get_settings
 from backend.db.database import Base, engine
@@ -69,12 +70,13 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(commerce_router)
+    app.include_router(agent_router)
 
     # Call get_mcp_app() before lifespan starts so mcp.session_manager is initialized
     mcp_app = get_mcp_app()
     app.mount("/mcp", mcp_app)
 
-    # Phase 2 Step 4 will register backend.agent.routes (/api/chat/*)
+
     # Phase 3 will serve the compiled React bundle from frontend/dist
 
     return app
