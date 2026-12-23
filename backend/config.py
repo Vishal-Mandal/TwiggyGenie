@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     # LLM (Gemini)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash-lite"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     # App & Business Rules
     app_env: str = "development"

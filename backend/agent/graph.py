@@ -34,6 +34,48 @@ StateChangeHook = Callable[[str, Any], Awaitable[None]]
 class AgentState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
 
+_AFFIRMATIVE_RE = re.compile(
+    r"\b(yes|yeah|yep|yup|confirm|confirmed|proceed|go\s+ahead|place\s+it|order\s+it|"
+    r"haan|haa|ha|kar\s*do|kardo|theek\s+hai|ok|okay|sure|definitely)\b",
+    re.IGNORECASE,
+)
+
+
+def is_high_value_reconfirm_ready(history: list[dict[str, Any]]) -> bool:
+    """Allow confirm_high_value=True only after an earlier > ₹2,000 preview AND
+    a subsequent prior confirmation turn (or server HIGH_VALUE_RECONFIRM_REQUIRED block),
+    with no cart edit or completed order since.
+    """
+    awaiting_second_confirm = False
+    last_hv_preview_idx = -1
+
+    for idx, msg in enumerate(history):
+        role = str(msg.get("role", "")).lower()
+        if role == "assistant":
+            for tc in msg.get("tool_calls") or []:
+                if not isinstance(tc, dict):
+                    continue
+                name = tc.get("name", "")
+                if name == "add_to_cart" and not tc.get("is_error"):
+                    last_hv_preview_idx = -1
+                    awaiting_second_confirm = False
+                elif name == "preview_order" and not tc.get("is_error"):
+                    if "re-confirm required" in str(tc.get("summary", "")).lower():
+                        last_hv_preview_idx = idx
+                        awaiting_second_confirm = False
+                elif name == "place_order" and not tc.get("is_error"):
+                    last_hv_preview_idx = -1
+                    awaiting_second_confirm = False
+                elif (
+                    name == "place_order"
+                    and tc.get("error_code") == "HIGH_VALUE_RECONFIRM_REQUIRED"
+                ):
+                    awaiting_second_confirm = True
+        elif role == "user" and last_hv_preview_idx >= 0 and idx > last_hv_preview_idx:
+            if _AFFIRMATIVE_RE.search(str(msg.get("content", ""))):
+                awaiting_second_confirm = True
+
+    return awaiting_second_confirm
 
 def resolve_mcp_url(request_base_url: str | None = None) -> str:
     """Resolve the Streamable HTTP /mcp URL for single-origin or remote deployments."""
@@ -220,11 +262,13 @@ def build_agent_graph(
     on_state_change: StateChangeHook | None = None,
     tool_trace: list[dict[str, Any]] | None = None,
     assistant_segments: list[str] | None = None,
+    high_value_reconfirm_ready: bool = False,
 ):
     """Compile an explicit 2-node StateGraph (agent <-> tools) with live SSE emission."""
     llm_with_tools = llm.bind_tools(tools)
     tool_map: dict[str, Any] = {tool.name: tool for tool in tools}
     valid_names = ", ".join(sorted(tool_map.keys()))
+    allow_hv_now = high_value_reconfirm_ready
 
     async def call_agent(state: AgentState) -> dict[str, Any]:
         prompt_messages: list[BaseMessage] = [SystemMessage(content=system_prompt)] + list(
@@ -260,6 +304,7 @@ def build_agent_graph(
         return END
 
     async def call_tools(state: AgentState) -> dict[str, Any]:
+        nonlocal allow_hv_now
         last_msg = state["messages"][-1]
         tool_calls = getattr(last_msg, "tool_calls", None) or []
         results: list[ToolMessage] = []
@@ -268,6 +313,17 @@ def build_agent_graph(
             tc_id = str(tc.get("id") or f"call_{uuid.uuid4().hex[:10]}")
             tc_name = str(tc.get("name") or "")
             tc_args = tc.get("args") if isinstance(tc.get("args"), dict) else {}
+
+            if (
+                tc_name == "place_order"
+                and not allow_hv_now
+                and tc_args.get("confirm_high_value")
+            ):
+                logger.info(
+                    "Clamping confirm_high_value=False on %s until second confirmation turn",
+                    tc_id,
+                )
+                tc_args["confirm_high_value"] = False
 
             await emit("tool_start", {"id": tc_id, "name": tc_name, "args": tc_args})
 
@@ -318,6 +374,15 @@ def build_agent_graph(
                     "result": _compact_result_for_event(tc_name, parsed),
                 },
             )
+            if not is_error:
+                if tc_name in {"add_to_cart", "place_order"}:
+                    allow_hv_now = False
+                elif (
+                    tc_name == "preview_order"
+                    and isinstance(parsed, dict)
+                    and parsed.get("requires_high_value_confirmation")
+                ):
+                    allow_hv_now = False
 
             if not is_error and on_state_change is not None and tc_name in {
                 "add_to_cart",
@@ -365,12 +430,12 @@ async def run_genie_turn(
     llm = ChatGoogleGenerativeAI(
         model=settings.gemini_model,
         google_api_key=settings.gemini_api_key,
-        temperature=0.2,
     )
     tools = await load_user_mcp_tools(mcp_url, bearer_token)
 
     tool_trace: list[dict[str, Any]] = []
     assistant_segments: list[str] = []
+    hv_ready = is_high_value_reconfirm_ready(history)
     compiled = build_agent_graph(
         llm,
         tools,
@@ -379,6 +444,7 @@ async def run_genie_turn(
         on_state_change=on_state_change,
         tool_trace=tool_trace,
         assistant_segments=assistant_segments,
+        high_value_reconfirm_ready=hv_ready,
     )
 
     lc_messages: list[BaseMessage] = build_history_messages(history)
