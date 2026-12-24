@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+@theme {
+    /* Core Theme Palette: Vibrant Red + Matte Black + Black + Off-White */
+    --color-canvas: #0a0a0b;
+    /* Deep black base */
+    --color-rail: #101012;
+    /* Side rail base */
+    --color-surface: #151518;
+    /* Matte black cards & panels */
+    --color-surface-elev: #1d1d21;
+    /* Elevated matte hover / bubbles */
+    --color-line: #27272c;
+    /* Subtle hairline divider */
+    --color-line-strong: #34343b;
+    /* Focused borders */
+
+    --color-brand: #e52e2d;
+    /* Vibrant culinary red */
+    --color-brand-hover: #ff3e3d;
+    /* Bright hover state */
+    --color-brand-muted: #e52e2d24;
+    /* 14% red tint for active pills */
+
+    --color-ink: #f5f3ee;
+    /* Warm off-white primary text */
+    --color-ink-muted: #a6a29a;
+    /* Secondary warm gray text */
+    --color-ink-dim: #6f6c66;
+    /* Captions & placeholders */
+
+    /* Restrained semantic cues kept distinct from brand red */
+    --color-safe: #22c55e;
+    /* Veg dot, connected OK, delivered */
+    --color-warn: #f59e0b;
+    /* Allergen / >₹2,000 guardrail alerts */
+
+    /* Typography */
+    --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+
+    html,
+    body,
+    #root {
+        height: 100%;
+        background-color: var(--color-canvas);
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+    }
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #484852;
+}
+
+@layer components {
+    .genie-md {
+        font-size: 0.925rem;
+        line-height: 1.62;
+        color: var(--color-ink);
+    }
+
+    .genie-md> :first-child {
+        margin-top: 0;
+    }
+
+    .genie-md> :last-child {
+        margin-bottom: 0;
+    }
+
+    .genie-md p,
+    .genie-md ul,
+    .genie-md ol,
+    .genie-md blockquote,
+    .genie-md pre,
+    .genie-md table {
+        margin: 0.65rem 0;
+    }
+
+    .genie-md h1,
+    .genie-md h2,
+    .genie-md h3 {
+        margin: 0.9rem 0 0.4rem;
+        font-family: var(--font-display);
+        font-weight: 700;
+        color: var(--color-ink);
+    }
+
+    .genie-md h3 {
+        font-size: 0.98rem;
+    }
+
+    .genie-md ul {
+        list-style-type: disc;
+        padding-left: 1.25rem;
+    }
+
+    .genie-md ol {
+        list-style-type: decimal;
+        padding-left: 1.25rem;
+    }
+
+    .genie-md li {
+        margin: 0.25rem 0;
+    }
+
+    .genie-md strong {
+        color: var(--color-ink);
+        font-weight: 600;
+    }
+
+    .genie-md code {
+        border-radius: 0.3rem;
+        border: 1px solid var(--color-line);
+        background-color: var(--color-canvas);
+        padding: 0.1rem 0.35rem;
+        font-size: 0.82em;
+        color: #ff6b6a;
+    }
+
+    .genie-md pre {
+        overflow-x: auto;
+        border-radius: 0.6rem;
+        border: 1px solid var(--color-line);
+        background-color: var(--color-canvas);
+        padding: 0.75rem 0.9rem;
+    }
+
+    .genie-md pre code {
+        border: none;
+        background: transparent;
+        padding: 0;
+        color: var(--color-ink-muted);
+    }
+
+    .genie-md blockquote {
+        border-left: 2px solid var(--color-brand);
+        padding-left: 0.85rem;
+        color: var(--color-ink-muted);
+    }
+
+    .genie-md table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+
+    .genie-md th,
+    .genie-md td {
+        border: 1px solid var(--color-line);
+        padding: 0.4rem 0.6rem;
+        text-align: left;
+    }
+
+    .genie-md th {
+        background-color: var(--color-surface-elev);
+        font-weight: 600;
+    }
+
+    .genie-md a {
+        color: var(--color-brand-hover);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+}
