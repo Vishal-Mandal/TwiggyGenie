@@ -36,7 +36,7 @@ class AgentState(TypedDict):
 
 _AFFIRMATIVE_RE = re.compile(
     r"\b(yes|yeah|yep|yup|confirm|confirmed|proceed|go\s+ahead|place\s+it|order\s+it|"
-    r"haan|haa|ha|kar\s*do|kardo|theek\s+hai|ok|okay|sure|definitely)\b",
+    r"haan|haa|ha|kar\s*do|kardo|kr\s*do|krdo|theek\s+hai|ok|okay|sure|definitely)\b",
     re.IGNORECASE,
 )
 

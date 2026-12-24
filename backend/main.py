@@ -3,19 +3,25 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
+from backend.agent.routes import router as agent_router
 from backend.auth.routes import router as auth_router
 from backend.commerce.routes import router as commerce_router
-from backend.agent.routes import router as agent_router
 from backend.commerce.simulator import run_simulator_loop
 from backend.config import get_settings
 from backend.db.database import Base, engine
 from backend.mcp_server.server import MCPAuthMiddleware, get_mcp_app, mcp
 
 logging.basicConfig(level=logging.INFO)
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+RESERVED_PATHS = ("api", "mcp", "health", "docs", "redoc", "openapi.json")
 
 
 @asynccontextmanager
@@ -47,9 +53,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # IMPORTANT: Starlette runs middleware LIFO (last added = outermost).
-    # Adding MCPAuthMiddleware first and CORSMiddleware second guarantees CORS
-    # headers are attached even on OPTIONS preflights and 401 auth rejections.
+    # Starlette runs middleware LIFO (last added = outermost).
+    # Adding MCPAuthMiddleware first and CORSMiddleware second attaches CORS
+    # headers even on OPTIONS preflights and 401 auth rejections.
     app.add_middleware(MCPAuthMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -76,8 +82,23 @@ def create_app() -> FastAPI:
     mcp_app = get_mcp_app()
     app.mount("/mcp", mcp_app)
 
+    # Serve the compiled React/Vite bundle single-origin in production
+    index_file = FRONTEND_DIST / "index.html"
+    if FRONTEND_DIST.is_dir() and index_file.is_file():
+        dist_root = FRONTEND_DIST.resolve()
+        assets_dir = dist_root / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
-    # Phase 3 will serve the compiled React bundle from frontend/dist
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str):
+            if full_path in RESERVED_PATHS or full_path.startswith(("api/", "mcp/")):
+                raise HTTPException(status_code=404, detail="Not found")
+            if full_path:
+                candidate = (dist_root / full_path).resolve()
+                if candidate.is_file() and candidate.is_relative_to(dist_root):
+                    return FileResponse(candidate)
+            return FileResponse(dist_root / "index.html")
 
     return app
 
