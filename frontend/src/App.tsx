@@ -3,12 +3,12 @@ import {
     Loader2,
     Lock,
     MapPin,
+    Menu,
     PackageCheck,
     ShoppingBag,
-    Sparkles,
-    User as UserIcon,
     Wifi,
     WifiOff,
+    X,
 } from "lucide-react";
 import AuthModal from "./components/AuthModal";
 import CartPanel from "./components/CartPanel";
@@ -30,7 +30,6 @@ import type { AuthSession, CartState, OrderSummary, UserProfile } from "./types"
 
 type HealthState = "loading" | "ok" | "error";
 type RightTab = "cart" | "orders";
-type MobileView = "chat" | "rail";
 
 const TERMINAL_STATUSES = new Set(["DELIVERED", "CANCELLED"]);
 
@@ -52,7 +51,8 @@ export default function App() {
     >("idle");
 
     const [rightTab, setRightTab] = useState<RightTab>("cart");
-    const [mobileView, setMobileView] = useState<MobileView>("chat");
+    const [desktopRailOpen, setDesktopRailOpen] = useState(true);
+    const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 
     const activeOrderCount = orders.filter(
         (o) => !TERMINAL_STATUSES.has(o.status),
@@ -232,7 +232,7 @@ export default function App() {
         setUser(session.user);
         setCart(null);
         setOrders([]);
-        setMobileView("chat");
+        setMobileSheetOpen(false);
         void refreshCommerce(session.token).catch(() => undefined);
     }
 
@@ -244,11 +244,38 @@ export default function App() {
         setCart(null);
         setOrders([]);
         setProfileOpen(false);
+        setMobileSheetOpen(false);
     }
+
+    const openRailTab = useCallback((tab: RightTab) => {
+        if (window.innerWidth >= 1024) {
+            if (desktopRailOpen && rightTab === tab) {
+                setDesktopRailOpen(false);
+                return;
+            }
+            setRightTab(tab);
+            setDesktopRailOpen(true);
+        } else {
+            setRightTab(tab);
+            setMobileSheetOpen(true);
+        }
+    }, [desktopRailOpen, rightTab]);
+
+    const openCartExplicit = useCallback(() => {
+        setRightTab("cart");
+        if (window.innerWidth >= 1024) {
+            setDesktopRailOpen(true);
+        } else {
+            setMobileSheetOpen(true);
+        }
+    }, []);
 
     const handleOrderUpdate = useCallback(
         (_orderId: string, _status: string, _order?: OrderSummary) => {
             setRightTab("orders");
+            if (window.innerWidth >= 1024) {
+                setDesktopRailOpen(true);
+            }
             if (token) {
                 void fetchOrders(token).then(setOrders).catch(() => undefined);
             }
@@ -273,89 +300,7 @@ export default function App() {
     const bagCount = cart?.item_count ?? 0;
 
     return (
-        <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-ink">
-            {/* Header */}
-            <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-canvas/95 px-4 backdrop-blur lg:px-6">
-                <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-ink shadow-[0_0_20px_rgba(229,46,45,0.35)]">
-                        <Sparkles className="h-4 w-4" />
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                        <span className="font-display text-lg font-extrabold tracking-tight text-ink">
-                            Twiggy<span className="text-brand">Genie</span>
-                        </span>
-                        <span className="hidden rounded border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-ink-muted sm:inline">
-                            AI Ordering
-                        </span>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    {/* API Health */}
-                    <div
-                        className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${health === "ok"
-                            ? "border-safe/30 bg-safe/10 text-safe"
-                            : health === "error"
-                                ? "border-warn/40 bg-warn/10 text-warn"
-                                : "border-line bg-surface text-ink-muted"
-                            }`}
-                    >
-                        {health === "loading" && <Loader2 className="h-3 w-3 animate-spin" />}
-                        {health === "ok" && <Wifi className="h-3 w-3" />}
-                        {health === "error" && <WifiOff className="h-3 w-3" />}
-                        <span className="hidden md:inline">
-                            {health === "ok"
-                                ? modelName
-                                    ? `API Online · ${modelName}`
-                                    : "API Online"
-                                : health === "error"
-                                    ? "Backend Offline"
-                                    : "Checking API…"}
-                        </span>
-                    </div>
-
-                    {user && (
-                        <>
-                            {/* Profile Button */}
-                            <button
-                                type="button"
-                                onClick={() => setProfileOpen(true)}
-                                className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-brand/50 hover:bg-surface-elev"
-                            >
-                                <UserIcon className="h-3.5 w-3.5 text-brand" />
-                                <span className="max-w-[96px] truncate">{user.name.split(" ")[0]}</span>
-                                <span className="hidden text-ink-dim sm:inline">· {user.city}</span>
-                            </button>
-
-                            {/* Mobile Switcher */}
-                            <div className="flex rounded-lg border border-line bg-surface p-0.5 lg:hidden">
-                                <button
-                                    type="button"
-                                    onClick={() => setMobileView("chat")}
-                                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${mobileView === "chat"
-                                        ? "bg-brand text-ink"
-                                        : "text-ink-muted hover:text-ink"
-                                        }`}
-                                >
-                                    Chat
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setMobileView("rail")}
-                                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${mobileView === "rail"
-                                        ? "bg-brand text-ink"
-                                        : "text-ink-muted hover:text-ink"
-                                        }`}
-                                >
-                                    Bag{bagCount > 0 ? ` (${bagCount})` : ""}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </div>
-            </header>
-
-            {/* Body */}
+        <div className="genie-ambient flex h-dvh overflow-hidden text-ink">
             {bootingAuth ? (
                 <div className="flex flex-1 items-center justify-center gap-2 text-sm text-ink-muted">
                     <Loader2 className="h-4 w-4 animate-spin text-brand" />
@@ -364,96 +309,262 @@ export default function App() {
             ) : !user || !token ? (
                 <AuthModal onAuthenticated={handleAuthenticated} />
             ) : (
-                <div className="flex min-h-0 flex-1 overflow-hidden">
-                    {/* Chat Stage */}
-                    <main
-                        className={`min-w-0 flex-1 flex-col ${mobileView === "chat" ? "flex" : "hidden lg:flex"
-                            }`}
-                    >
+                <>
+                    {/* Main Editorial Canvas (Panels 1 & 2) */}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                        {/* Minimal Floating Top Chrome: 3 circular buttons */}
+                        <header className="flex h-16 shrink-0 items-center justify-between px-4 sm:px-6 lg:px-8">
+                            <div className="flex items-center gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setProfileOpen(true)}
+                                    aria-label="Open profile and settings"
+                                    className="genie-pill-shadow flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.04] bg-white text-ink transition hover:border-line-strong"
+                                >
+                                    <Menu className="h-4 w-4" />
+                                </button>
+
+                                <div className="flex items-center gap-2">
+                                    <span className="font-display text-[17px] font-extrabold tracking-tight text-ink">
+                                        Twiggy<span className="text-brand">Genie</span>
+                                    </span>
+                                    <span
+                                        title={
+                                            health === "ok"
+                                                ? modelName
+                                                    ? `API Online · ${modelName}`
+                                                    : "API Online"
+                                                : health === "error"
+                                                    ? "Backend Offline"
+                                                    : "Checking API…"
+                                        }
+                                        className={`hidden items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline-flex ${health === "ok"
+                                                ? "bg-white/85 text-safe shadow-sm"
+                                                : health === "error"
+                                                    ? "bg-amber-50 text-warn shadow-sm"
+                                                    : "bg-white/75 text-ink-dim"
+                                            }`}
+                                    >
+                                        {health === "loading" && (
+                                            <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                                        )}
+                                        {health === "ok" && <Wifi className="h-2.5 w-2.5" />}
+                                        {health === "error" && <WifiOff className="h-2.5 w-2.5" />}
+                                        <span>{health === "ok" ? "Live" : health === "error" ? "Offline" : "…"}</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Right Circular Icons: Live Orders + Cart */}
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => openRailTab("orders")}
+                                    aria-label="Live orders"
+                                    className={`genie-pill-shadow relative flex h-10 w-10 items-center justify-center rounded-full border transition ${(desktopRailOpen && rightTab === "orders")
+                                            ? "border-ink/20 bg-ink text-white"
+                                            : "border-black/[0.04] bg-white text-ink hover:border-line-strong"
+                                        }`}
+                                >
+                                    <PackageCheck className="h-4 w-4" />
+                                    {activeOrderCount > 0 && (
+                                        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-safe px-1 text-[9.5px] font-bold text-white ring-2 ring-white">
+                                            {activeOrderCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => openRailTab("cart")}
+                                    aria-label="Open cart"
+                                    className={`genie-pill-shadow relative flex h-10 w-10 items-center justify-center rounded-full border transition ${(desktopRailOpen && rightTab === "cart")
+                                            ? "border-ink/20 bg-ink text-white"
+                                            : "border-black/[0.04] bg-white text-ink hover:border-line-strong"
+                                        }`}
+                                >
+                                    <ShoppingBag className="h-4 w-4" />
+                                    {bagCount > 0 && (
+                                        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand px-1 text-[9.5px] font-bold text-white ring-2 ring-white">
+                                            {bagCount}
+                                        </span>
+                                    )}
+                                </button>
+                            </div>
+                        </header>
+
                         <ChatPanel
                             key={user.id}
                             token={token}
                             user={user}
                             onCartUpdate={setCart}
                             onOrderUpdate={handleOrderUpdate}
+                            onOpenCart={openCartExplicit}
                         />
-                    </main>
+                    </div>
 
-                    {/* Right Rail: Cart & Orders */}
-                    <aside
-                        className={`w-full shrink-0 flex-col border-l border-line bg-rail lg:w-[376px] ${mobileView === "rail" ? "flex" : "hidden lg:flex"
-                            }`}
-                    >
-                        <div className="flex shrink-0 border-b border-line p-2">
+                    {/* Desktop Collapsible Right Rail (Cart & G3 Live Orders) */}
+                    {desktopRailOpen && (
+                        <aside className="hidden w-[364px] shrink-0 flex-col border-l border-line bg-rail/95 backdrop-blur-sm lg:flex">
+                            <div className="flex shrink-0 items-center gap-1.5 border-b border-line px-3 py-2.5">
+                                <div className="flex flex-1 rounded-full bg-surface-elev p-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setRightTab("cart")}
+                                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "cart"
+                                                ? "bg-white text-ink shadow-sm"
+                                                : "text-ink-muted hover:text-ink"
+                                            }`}
+                                    >
+                                        <ShoppingBag
+                                            className={`h-3.5 w-3.5 ${rightTab === "cart" ? "text-brand" : ""
+                                                }`}
+                                        />
+                                        Cart
+                                        {bagCount > 0 && (
+                                            <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                                                {bagCount}
+                                            </span>
+                                        )}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setRightTab("orders")}
+                                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "orders"
+                                                ? "bg-white text-ink shadow-sm"
+                                                : "text-ink-muted hover:text-ink"
+                                            }`}
+                                    >
+                                        <PackageCheck
+                                            className={`h-3.5 w-3.5 ${rightTab === "orders" ? "text-brand" : ""
+                                                }`}
+                                        />
+                                        Orders
+                                        {activeOrderCount > 0 && (
+                                            <span className="rounded-full bg-safe px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                                                {activeOrderCount}
+                                            </span>
+                                        )}
+                                    </button>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setDesktopRailOpen(false)}
+                                    aria-label="Collapse panel"
+                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-dim transition hover:bg-surface-elev hover:text-ink"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto p-4">
+                                {rightTab === "cart" ? (
+                                    <CartPanel
+                                        token={token}
+                                        user={user}
+                                        cart={cart}
+                                        onCartChange={setCart}
+                                        onOrderPlaced={handleOrderPlaced}
+                                    />
+                                ) : (
+                                    <OrdersPanel
+                                        token={token}
+                                        orders={orders}
+                                        streamStatus={orderStreamStatus}
+                                        onOrderUpdated={() => {
+                                            void fetchOrders(token).then(setOrders).catch(() => undefined);
+                                        }}
+                                    />
+                                )}
+                            </div>
+
+                            <div className="shrink-0 border-t border-line px-4 py-3">
+                                <div className="flex items-center gap-2 text-xs text-ink-muted">
+                                    <Lock className="h-3.5 w-3.5 shrink-0 text-brand" />
+                                    <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-dim" />
+                                    <span className="truncate">{user.address}</span>
+                                </div>
+                            </div>
+                        </aside>
+                    )}
+
+                    {/* Mobile Slide-Over Sheet for Cart & Orders */}
+                    {mobileSheetOpen && (
+                        <div className="fixed inset-0 z-40 flex justify-end lg:hidden">
                             <button
                                 type="button"
-                                onClick={() => setRightTab("cart")}
-                                className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition ${rightTab === "cart"
-                                    ? "bg-surface-elev text-ink shadow-inner"
-                                    : "text-ink-muted hover:text-ink"
-                                    }`}
-                            >
-                                <ShoppingBag
-                                    className={`h-3.5 w-3.5 ${rightTab === "cart" ? "text-brand" : ""}`}
-                                />
-                                Cart
-                                {bagCount > 0 && (
-                                    <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold leading-none text-ink">
-                                        {bagCount}
-                                    </span>
-                                )}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setRightTab("orders")}
-                                className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition ${rightTab === "orders"
-                                    ? "bg-surface-elev text-ink shadow-inner"
-                                    : "text-ink-muted hover:text-ink"
-                                    }`}
-                            >
-                                <PackageCheck
-                                    className={`h-3.5 w-3.5 ${rightTab === "orders" ? "text-brand" : ""}`}
-                                />
-                                Orders
-                                {activeOrderCount > 0 && (
-                                    <span className="rounded-full bg-safe/20 px-1.5 py-0.5 text-[10px] font-bold leading-none text-safe">
-                                        {activeOrderCount}
-                                    </span>
-                                )}
-                            </button>
-                        </div>
+                                aria-label="Close panel backdrop"
+                                onClick={() => setMobileSheetOpen(false)}
+                                className="flex-1 bg-black/25 backdrop-blur-[1px]"
+                            />
+                            <div className="flex h-full w-full max-w-[380px] flex-col bg-rail shadow-2xl">
+                                <div className="flex shrink-0 items-center gap-1.5 border-b border-line px-3 py-2.5">
+                                    <div className="flex flex-1 rounded-full bg-surface-elev p-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => setRightTab("cart")}
+                                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "cart"
+                                                    ? "bg-white text-ink shadow-sm"
+                                                    : "text-ink-muted"
+                                                }`}
+                                        >
+                                            <ShoppingBag className="h-3.5 w-3.5" />
+                                            Cart{bagCount > 0 ? ` (${bagCount})` : ""}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setRightTab("orders")}
+                                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "orders"
+                                                    ? "bg-white text-ink shadow-sm"
+                                                    : "text-ink-muted"
+                                                }`}
+                                        >
+                                            <PackageCheck className="h-3.5 w-3.5" />
+                                            Orders{activeOrderCount > 0 ? ` (${activeOrderCount})` : ""}
+                                        </button>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setMobileSheetOpen(false)}
+                                        aria-label="Close panel"
+                                        className="flex h-8 w-8 items-center justify-center rounded-full text-ink-dim hover:bg-surface-elev hover:text-ink"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                </div>
 
-                        <div className="flex-1 overflow-y-auto p-4">
-                            {rightTab === "cart" ? (
-                                <CartPanel
-                                    token={token}
-                                    user={user}
-                                    cart={cart}
-                                    onCartChange={setCart}
-                                    onOrderPlaced={handleOrderPlaced}
-                                />
-                            ) : (
-                                <OrdersPanel
-                                    token={token}
-                                    orders={orders}
-                                    streamStatus={orderStreamStatus}
-                                    onOrderUpdated={() => {
-                                        void fetchOrders(token).then(setOrders).catch(() => undefined);
-                                    }}
-                                />
-                            )}
-                        </div>
+                                <div className="flex-1 overflow-y-auto p-4">
+                                    {rightTab === "cart" ? (
+                                        <CartPanel
+                                            token={token}
+                                            user={user}
+                                            cart={cart}
+                                            onCartChange={setCart}
+                                            onOrderPlaced={handleOrderPlaced}
+                                        />
+                                    ) : (
+                                        <OrdersPanel
+                                            token={token}
+                                            orders={orders}
+                                            streamStatus={orderStreamStatus}
+                                            onOrderUpdated={() => {
+                                                void fetchOrders(token).then(setOrders).catch(() => undefined);
+                                            }}
+                                        />
+                                    )}
+                                </div>
 
-                        {/* Locked Address Footer */}
-                        <div className="shrink-0 border-t border-line px-4 py-3">
-                            <div className="flex items-center gap-2 text-xs text-ink-muted">
-                                <Lock className="h-3.5 w-3.5 shrink-0 text-brand" />
-                                <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-dim" />
-                                <span className="truncate">{user.address}</span>
+                                <div className="shrink-0 border-t border-line px-4 py-3">
+                                    <div className="flex items-center gap-2 text-xs text-ink-muted">
+                                        <Lock className="h-3.5 w-3.5 shrink-0 text-brand" />
+                                        <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-dim" />
+                                        <span className="truncate">{user.address}</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </aside>
-                </div>
+                    )}
+                </>
             )}
 
             {profileOpen && user && token && (

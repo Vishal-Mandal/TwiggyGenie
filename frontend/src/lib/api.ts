@@ -68,6 +68,10 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
             message = body.message;
         } else if (typeof body.detail === "string") {
             message = body.detail;
+        } else if (body.detail && typeof body.detail === "object" && !Array.isArray(body.detail)) {
+            const detailObj = body.detail as Record<string, unknown>;
+            if (typeof detailObj.error === "string") code = detailObj.error;
+            if (typeof detailObj.message === "string") message = detailObj.message;
         } else if (Array.isArray(body.detail) && body.detail.length > 0) {
             const first = body.detail[0] as { msg?: string; loc?: unknown[] };
             const field = Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : "";
@@ -298,19 +302,33 @@ export async function streamGenieChat(params: {
     }
 }
 
-export function setCartItemQuantity(
+export function addCartItem(
     token: string,
     dishId: string,
-    quantity: number,
+    quantity = 1,
+    options?: { setQuantity?: boolean; replaceCart?: boolean },
 ): Promise<unknown> {
     return apiFetch(
         "/api/cart/items",
         {
             method: "POST",
-            body: JSON.stringify({ dish_id: dishId, quantity, set_quantity: true }),
+            body: JSON.stringify({
+                dish_id: dishId,
+                quantity,
+                set_quantity: options?.setQuantity ?? false,
+                replace_cart: options?.replaceCart ?? false,
+            }),
         },
         token,
     );
+}
+
+export function setCartItemQuantity(
+    token: string,
+    dishId: string,
+    quantity: number,
+): Promise<unknown> {
+    return addCartItem(token, dishId, quantity, { setQuantity: true });
 }
 
 export function removeCartItem(

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { AlertCircle, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 import {
     ApiError,
     createEvalSession,
@@ -86,24 +86,39 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
     }
 
     return (
-        <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 py-8">
-            <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-2xl shadow-black/60">
-                <div className="mb-5 space-y-2">
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-muted px-2.5 py-1 text-[11px] font-medium text-ink">
-                        <Sparkles className="h-3 w-3 text-brand" />
-                        Genie AI · MCP Powered
+        <div className="flex flex-1 flex-col items-center overflow-y-auto px-4 py-6 sm:py-8">
+            <div className="genie-card-shadow my-auto w-full max-w-[440px] rounded-[28px] border border-black/[0.04] bg-white p-6 sm:p-7">
+                <div className="mb-5 flex flex-col items-center text-center">
+                    <div
+                        aria-hidden="true"
+                        className="genie-orb h-[68px] w-[68px] shrink-0"
+                    >
+                        <div className="genie-orb-core" />
+                        <div className="genie-orb-rim" />
+                        <div className="genie-orb-spec" />
                     </div>
-                    <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-                        Start ordering with Genie
+
+                    <div className="mt-4 flex items-center gap-2">
+                        <span className="font-display text-lg font-extrabold tracking-tight text-ink">
+                            Twiggy<span className="text-brand">Genie</span>
+                        </span>
+                        <span className="h-1 w-1 rounded-full bg-black/15" />
+                        <span className="text-[11px] font-medium text-ink-dim">
+                            AI-powered ordering
+                        </span>
+                    </div>
+
+                    <h1 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em] text-ink">
+                        Tell me your craving.
                     </h1>
-                    <p className="text-xs leading-relaxed text-ink-muted">
-                        Launch an instant test profile or sign in with your account. Every session gets
-                        an isolated cart, allergen firewall, and locked delivery address.
+                    <p className="mt-1 max-w-[340px] text-xs leading-relaxed text-ink-muted">
+                        Launch an instant demo profile or sign in. Every session gets an
+                        isolated cart, allergen firewall, and locked delivery address.
                     </p>
                 </div>
 
-                {/* Mode Tabs */}
-                <div className="mb-5 grid grid-cols-3 rounded-xl border border-line bg-canvas p-1">
+                {/* Segmented Mode Tabs */}
+                <div className="mb-5 grid grid-cols-3 rounded-full bg-surface-elev p-1">
                     {(
                         [
                             ["demo", "Quick Demo"],
@@ -115,9 +130,9 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                             key={id}
                             type="button"
                             onClick={() => switchMode(id)}
-                            className={`rounded-lg py-1.5 text-xs font-semibold transition ${mode === id
-                                ? "bg-brand text-ink shadow-sm"
-                                : "text-ink-muted hover:text-ink"
+                            className={`rounded-full py-1.5 text-xs font-semibold transition ${mode === id
+                                    ? "bg-white text-ink shadow-xs"
+                                    : "text-ink-muted hover:text-ink"
                                 }`}
                         >
                             {label}
@@ -128,14 +143,16 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {mode === "signup" && (
                         <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-ink-muted">Full Name</label>
+                            <label className="text-xs font-medium text-ink-muted">
+                                Full Name
+                            </label>
                             <input
                                 type="text"
                                 required
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="Aarav Sharma"
-                                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:outline-none"
+                                className="w-full rounded-xl border border-line-strong bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:bg-white focus:outline-none"
                             />
                         </div>
                     )}
@@ -143,18 +160,22 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                     {(mode === "login" || mode === "signup") && (
                         <>
                             <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-ink-muted">Email</label>
+                                <label className="text-xs font-medium text-ink-muted">
+                                    Email
+                                </label>
                                 <input
                                     type="email"
                                     required
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="you@example.com"
-                                    className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:outline-none"
+                                    className="w-full rounded-xl border border-line-strong bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:bg-white focus:outline-none"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-ink-muted">Password</label>
+                                <label className="text-xs font-medium text-ink-muted">
+                                    Password
+                                </label>
                                 <input
                                     type="password"
                                     required
@@ -162,7 +183,7 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"
-                                    className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:outline-none"
+                                    className="w-full rounded-xl border border-line-strong bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:bg-white focus:outline-none"
                                 />
                             </div>
                         </>
@@ -179,7 +200,7 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                                 value={address}
                                 onChange={(e) => setAddress(e.target.value)}
                                 placeholder="12 MG Road, Indiranagar"
-                                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:outline-none"
+                                className="w-full rounded-xl border border-line-strong bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-ink-dim focus:border-brand focus:bg-white focus:outline-none"
                             />
                         </div>
                     )}
@@ -188,11 +209,13 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                         <>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-medium text-ink-muted">City</label>
+                                    <label className="text-xs font-medium text-ink-muted">
+                                        City
+                                    </label>
                                     <select
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
-                                        className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                                        className="w-full rounded-xl border border-line-strong bg-canvas px-3 py-2 text-sm text-ink focus:border-brand focus:bg-white focus:outline-none"
                                     >
                                         {CITIES.map((c) => (
                                             <option key={c} value={c}>
@@ -213,13 +236,15 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                                         step={50}
                                         value={budget}
                                         onChange={(e) => setBudget(Number(e.target.value))}
-                                        className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                                        className="w-full rounded-xl border border-line-strong bg-canvas px-3 py-2 text-sm text-ink tabular-nums focus:border-brand focus:bg-white focus:outline-none"
                                     />
                                 </div>
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-ink-muted">Diet</label>
+                                <label className="text-xs font-medium text-ink-muted">
+                                    Diet
+                                </label>
                                 <div className="grid grid-cols-2 gap-2">
                                     {(
                                         [
@@ -233,9 +258,9 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                                             key={val}
                                             type="button"
                                             onClick={() => setDiet(val)}
-                                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${diet === val
-                                                ? "border-brand bg-brand-muted text-ink"
-                                                : "border-line bg-canvas text-ink-muted hover:border-line-strong hover:text-ink"
+                                            className={`rounded-full border px-3 py-2 text-xs font-semibold transition ${diet === val
+                                                    ? "border-ink bg-ink text-white"
+                                                    : "border-line-strong bg-white text-ink-muted hover:border-ink/40 hover:text-ink"
                                                 }`}
                                         >
                                             {label}
@@ -256,9 +281,9 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                                                 key={item}
                                                 type="button"
                                                 onClick={() => toggleAllergen(item)}
-                                                className={`rounded-full border px-2.5 py-1 text-xs font-medium capitalize transition ${active
-                                                    ? "border-warn/60 bg-warn/15 text-warn"
-                                                    : "border-line bg-canvas text-ink-muted hover:border-line-strong hover:text-ink"
+                                                className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition ${active
+                                                        ? "border-brand/35 bg-brand-muted text-brand"
+                                                        : "border-line-strong bg-white text-ink-muted hover:border-ink/35 hover:text-ink"
                                                     }`}
                                             >
                                                 {active ? `No ${item}` : item}
@@ -271,7 +296,7 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                     )}
 
                     {error && (
-                        <div className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2.5 text-xs text-warn">
+                        <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-amber-50 px-3 py-2.5 text-xs text-warn">
                             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                             <span>{error}</span>
                         </div>
@@ -280,7 +305,7 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                     <button
                         type="submit"
                         disabled={busy}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-2.5 text-sm font-semibold text-ink transition hover:bg-brand-hover disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 rounded-full bg-ink py-2.5 text-sm font-semibold text-white transition hover:bg-black/85 disabled:opacity-60"
                     >
                         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                         {mode === "demo"
@@ -290,9 +315,9 @@ export default function AuthModal({ onAuthenticated }: AuthModalProps) {
                                 : "Create Account"}
                     </button>
 
-                    <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-ink-dim">
-                        <ShieldCheck className="h-3.5 w-3.5 text-safe" />
-                        Protected by server-side allergen &amp; ₹2,000 confirmation gates
+                    <p className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-ink-dim">
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-safe" />
+                        Server-side allergen &amp; ₹2,000 confirmation gates
                     </p>
                 </form>
             </div>
