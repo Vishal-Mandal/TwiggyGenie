@@ -85,6 +85,7 @@ export default function OrdersPanel({
                 err instanceof ApiError ? err.message : "Could not cancel order.",
             );
             setConfirmCancelId(null);
+            onOrderUpdated();
         } finally {
             setCancellingId(null);
         }
@@ -116,8 +117,8 @@ export default function OrdersPanel({
                     <span className="flex items-center gap-1.5 font-medium text-ink-muted">
                         <Radio
                             className={`h-3 w-3 ${streamStatus === "live"
-                                    ? "animate-pulse text-safe"
-                                    : "text-warn"
+                                ? "animate-pulse text-safe"
+                                : "text-warn"
                                 }`}
                         />
                         {streamStatus === "live"
@@ -172,10 +173,10 @@ export default function OrdersPanel({
                                         </span>
                                         <span
                                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${isDelivered
-                                                    ? "bg-green-50 text-safe"
-                                                    : isCancelled
-                                                        ? "bg-surface-elev text-ink-dim"
-                                                        : "bg-brand-muted text-brand"
+                                                ? "bg-green-50 text-safe"
+                                                : isCancelled
+                                                    ? "bg-surface-elev text-ink-dim"
+                                                    : "bg-brand-muted text-brand"
                                                 }`}
                                         >
                                             {order.status.replace(/_/g, " ")}
@@ -219,12 +220,12 @@ export default function OrdersPanel({
                                                 <div key={step.key} className="space-y-1">
                                                     <div
                                                         className={`h-1.5 rounded-full transition-all ${reached
-                                                                ? isDelivered
-                                                                    ? "bg-safe"
-                                                                    : isCurrent
-                                                                        ? "animate-pulse bg-brand"
-                                                                        : "bg-brand"
-                                                                : "bg-black/10"
+                                                            ? isDelivered
+                                                                ? "bg-safe"
+                                                                : isCurrent
+                                                                    ? "animate-pulse bg-brand"
+                                                                    : "bg-brand"
+                                                            : "bg-black/10"
                                                             }`}
                                                     />
                                                     <p
@@ -312,8 +313,8 @@ export default function OrdersPanel({
                                         disabled={cancellingId === order.order_id}
                                         onClick={() => void handleCancel(order.order_id)}
                                         className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${confirmCancelId === order.order_id
-                                                ? "bg-brand text-white hover:bg-brand-hover"
-                                                : "border border-line-strong bg-white text-ink-muted hover:border-brand/40 hover:text-brand"
+                                            ? "bg-brand text-white hover:bg-brand-hover"
+                                            : "border border-line-strong bg-white text-ink-muted hover:border-brand/40 hover:text-brand"
                                             }`}
                                     >
                                         {cancellingId === order.order_id && (

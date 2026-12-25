@@ -33,6 +33,29 @@ type RightTab = "cart" | "orders";
 
 const TERMINAL_STATUSES = new Set(["DELIVERED", "CANCELLED"]);
 
+const STATUS_RANK: Record<string, number> = {
+    PLACED: 1,
+    ACCEPTED: 2,
+    PREPARING: 3,
+    OUT_FOR_DELIVERY: 4,
+    DELIVERED: 5,
+    CANCELLED: 5,
+};
+
+function mergeOrderList(
+    prev: OrderSummary[],
+    incoming: OrderSummary[],
+): OrderSummary[] {
+    const prevById = new Map(prev.map((o) => [o.order_id, o]));
+    return incoming.map((nextOrder) => {
+        const existing = prevById.get(nextOrder.order_id);
+        if (!existing) return nextOrder;
+        const prevRank = STATUS_RANK[existing.status] ?? 0;
+        const nextRank = STATUS_RANK[nextOrder.status] ?? 0;
+        return nextRank < prevRank ? existing : nextOrder;
+    });
+}
+
 export default function App() {
     const [health, setHealth] = useState<HealthState>("loading");
     const [modelName, setModelName] = useState<string | null>(null);
@@ -117,7 +140,7 @@ export default function App() {
         };
     }, [token, user, refreshCommerce]);
 
-    // Live order tracking via /api/orders/stream with 5s fallback polling while orders are active
+    // Live order tracking via /api/orders/stream with 5s fallback + 10s safety-net sync while orders are active
     useEffect(() => {
         if (!token || !user || activeOrderCount === 0) {
             setOrderStreamStatus("idle");
@@ -126,13 +149,14 @@ export default function App() {
 
         let active = true;
         let pollTimer: number | null = null;
+        let safetyTimer: number | null = null;
         let retryTimer: number | null = null;
         let currentController: AbortController | null = null;
 
         const syncOrders = () => {
             void fetchOrders(token)
                 .then((list) => {
-                    if (active) setOrders(list);
+                    if (active) setOrders((prev) => mergeOrderList(prev, list));
                 })
                 .catch(() => undefined);
         };
@@ -149,6 +173,21 @@ export default function App() {
                 pollTimer = null;
             }
         };
+
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") syncOrders();
+        };
+        const handleFocus = () => {
+            syncOrders();
+        };
+
+        document.addEventListener("visibilitychange", handleVisibility);
+        window.addEventListener("focus", handleFocus);
+
+        // Safety net if SSE stays open silently or sends a stale cached payload
+        safetyTimer = window.setInterval(() => {
+            if (pollTimer === null) syncOrders();
+        }, 10000);
 
         const connect = () => {
             if (!active) return;
@@ -168,7 +207,9 @@ export default function App() {
                     if (data && typeof data === "object") {
                         const payload = data as Record<string, unknown>;
                         if (Array.isArray(payload.orders)) {
-                            setOrders(payload.orders as OrderSummary[]);
+                            setOrders((prev) =>
+                                mergeOrderList(prev, payload.orders as OrderSummary[]),
+                            );
                             return;
                         }
                         if (payload.order && typeof payload.order === "object") {
@@ -177,6 +218,9 @@ export default function App() {
                                 setOrders((prev) => {
                                     const idx = prev.findIndex((o) => o.order_id === updated.order_id);
                                     if (idx === -1) return [updated, ...prev];
+                                    const prevRank = STATUS_RANK[prev[idx].status] ?? 0;
+                                    const nextRank = STATUS_RANK[updated.status] ?? 0;
+                                    if (nextRank < prevRank) return prev;
                                     const next = [...prev];
                                     next[idx] = updated;
                                     return next;
@@ -188,12 +232,14 @@ export default function App() {
                             typeof payload.order_id === "string" &&
                             typeof payload.status === "string"
                         ) {
+                            const nextStatus = payload.status;
                             setOrders((prev) =>
-                                prev.map((o) =>
-                                    o.order_id === payload.order_id
-                                        ? { ...o, status: payload.status as string }
-                                        : o,
-                                ),
+                                prev.map((o) => {
+                                    if (o.order_id !== payload.order_id) return o;
+                                    const prevRank = STATUS_RANK[o.status] ?? 0;
+                                    const nextRank = STATUS_RANK[nextStatus] ?? 0;
+                                    return nextRank < prevRank ? o : { ...o, status: nextStatus };
+                                }),
                             );
                             syncOrders();
                             return;
@@ -221,7 +267,10 @@ export default function App() {
             active = false;
             currentController?.abort();
             stopPolling();
+            if (safetyTimer !== null) window.clearInterval(safetyTimer);
             if (retryTimer !== null) window.clearTimeout(retryTimer);
+            document.removeEventListener("visibilitychange", handleVisibility);
+            window.removeEventListener("focus", handleFocus);
         };
     }, [token, user, activeOrderCount]);
 
@@ -339,10 +388,10 @@ export default function App() {
                                                     : "Checking API…"
                                         }
                                         className={`hidden items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline-flex ${health === "ok"
-                                                ? "bg-white/85 text-safe shadow-sm"
-                                                : health === "error"
-                                                    ? "bg-amber-50 text-warn shadow-sm"
-                                                    : "bg-white/75 text-ink-dim"
+                                            ? "bg-white/85 text-safe shadow-sm"
+                                            : health === "error"
+                                                ? "bg-amber-50 text-warn shadow-sm"
+                                                : "bg-white/75 text-ink-dim"
                                             }`}
                                     >
                                         {health === "loading" && (
@@ -362,8 +411,8 @@ export default function App() {
                                     onClick={() => openRailTab("orders")}
                                     aria-label="Live orders"
                                     className={`genie-pill-shadow relative flex h-10 w-10 items-center justify-center rounded-full border transition ${(desktopRailOpen && rightTab === "orders")
-                                            ? "border-ink/20 bg-ink text-white"
-                                            : "border-black/[0.04] bg-white text-ink hover:border-line-strong"
+                                        ? "border-ink/20 bg-ink text-white"
+                                        : "border-black/[0.04] bg-white text-ink hover:border-line-strong"
                                         }`}
                                 >
                                     <PackageCheck className="h-4 w-4" />
@@ -379,8 +428,8 @@ export default function App() {
                                     onClick={() => openRailTab("cart")}
                                     aria-label="Open cart"
                                     className={`genie-pill-shadow relative flex h-10 w-10 items-center justify-center rounded-full border transition ${(desktopRailOpen && rightTab === "cart")
-                                            ? "border-ink/20 bg-ink text-white"
-                                            : "border-black/[0.04] bg-white text-ink hover:border-line-strong"
+                                        ? "border-ink/20 bg-ink text-white"
+                                        : "border-black/[0.04] bg-white text-ink hover:border-line-strong"
                                         }`}
                                 >
                                     <ShoppingBag className="h-4 w-4" />
@@ -412,8 +461,8 @@ export default function App() {
                                         type="button"
                                         onClick={() => setRightTab("cart")}
                                         className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "cart"
-                                                ? "bg-white text-ink shadow-sm"
-                                                : "text-ink-muted hover:text-ink"
+                                            ? "bg-white text-ink shadow-sm"
+                                            : "text-ink-muted hover:text-ink"
                                             }`}
                                     >
                                         <ShoppingBag
@@ -431,8 +480,8 @@ export default function App() {
                                         type="button"
                                         onClick={() => setRightTab("orders")}
                                         className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "orders"
-                                                ? "bg-white text-ink shadow-sm"
-                                                : "text-ink-muted hover:text-ink"
+                                            ? "bg-white text-ink shadow-sm"
+                                            : "text-ink-muted hover:text-ink"
                                             }`}
                                     >
                                         <PackageCheck
@@ -504,8 +553,8 @@ export default function App() {
                                             type="button"
                                             onClick={() => setRightTab("cart")}
                                             className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "cart"
-                                                    ? "bg-white text-ink shadow-sm"
-                                                    : "text-ink-muted"
+                                                ? "bg-white text-ink shadow-sm"
+                                                : "text-ink-muted"
                                                 }`}
                                         >
                                             <ShoppingBag className="h-3.5 w-3.5" />
@@ -515,8 +564,8 @@ export default function App() {
                                             type="button"
                                             onClick={() => setRightTab("orders")}
                                             className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition ${rightTab === "orders"
-                                                    ? "bg-white text-ink shadow-sm"
-                                                    : "text-ink-muted"
+                                                ? "bg-white text-ink shadow-sm"
+                                                : "text-ink-muted"
                                                 }`}
                                         >
                                             <PackageCheck className="h-3.5 w-3.5" />
