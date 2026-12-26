@@ -29,7 +29,7 @@ flowchart LR
     CORS --> AUTH --> MCP
 
     API --> AGENT
-    AGENT -->|"[http://127.0.0.1](http://127.0.0.1):$PORT/mcp\n(langchain-mcp-adapters)"| AUTH
+    AGENT -->|"http://127.0.0.1:$PORT/mcp\n(langchain-mcp-adapters)"| AUTH  
     AGENT -->|"Streaming LLM calls"| LLM
 
     API --> DB
