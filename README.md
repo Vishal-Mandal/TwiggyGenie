@@ -58,9 +58,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the system diagram, data model, guard
 ## Screenshots
 
 ### Desktop View
-| Hero Landing | Chat & Dish Carousel | High-Value (`> ₹2,000`) 2-Step Gate |
-| :---: | :---: | :---: |
-| ![Desktop Hero](docs/desktop/homescreen.png) | ![Chat & Dish Carousel](docs/desktop/query-2.png) | ![High-Value Gate](docs/desktop/high-price-2-step-confirm-1.png) |
+
+**Hero Landing**
+![Desktop Hero](docs/desktop/homescreen.png)
+
+**Chat & Dish Carousel**
+![Chat & Dish Carousel](docs/desktop/query-2.png)
+
+**High-Value (`> ₹2,000`) 2-Step Gate**
+![High-Value Gate](docs/desktop/high-price-2-step-confirm-1.png)
 
 ### Mobile View
 | Sign In | Home Screen | Live Order Tracking |
@@ -106,14 +112,14 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the system diagram, data model, guard
 
 *Run 1 miss:* `E24` omitted the literal `conf_...` string in the assistant's text reply while still leaving `orders=0` (no silent checkout). Run 2 passed with `has_conf=True`, `orders=0`, `tools=['preview_order']`.
 
-### Production Verification (`[https://twiggygenie-e2je.onrender.com](https://twiggygenie-e2je.onrender.com)`)
+### Production Verification (`https://twiggygenie-e2je.onrender.com`)
 
 | Suite / Check | Result | Notes |
 | :--- | :---: | :--- |
 | `evals.run_evals --mode api` (`evals/eval_results_prod_api.json`) | **16/16 PASS** | `M1: 1`, `M2: 5`, `M5: 10` (`0` WARN, `0` FAIL) |
 | `evals.agent_smoke` | **51/51 PASS** | `15` turns run, `0` WARN, `0` FAIL |
 | Email/Password Auth Smoke | **6/6 PASS** | Signup `201`, duplicate `409`, wrong password `401`, login `200`, profile `200`, unauth/bad JWT `401`/`401` |
-| `OPTIONS /mcp` CORS Preflight | **200 OK** | Echoes `[https://twiggygenie-e2je.onrender.com](https://twiggygenie-e2je.onrender.com)`, `allow-credentials: true` |
+| | `OPTIONS /mcp` CORS Preflight | **200 OK** | Echoes `https://twiggygenie-e2je.onrender.com`, `allow-credentials: true` |
 
 ### Known Free-Tier Limitations
 
@@ -144,7 +150,7 @@ npm --prefix frontend install
 npm --prefix frontend run dev
 ```
 
-For single-origin production parity locally, run `npm --prefix frontend run build` and open `[http://127.0.0.1:8000/](http://127.0.0.1:8000/)` (FastAPI mounts `frontend/dist/assets` and serves `index.html`).
+For single-origin production parity locally, run `npm --prefix frontend run build` and open `http://127.0.0.1:8000/` (FastAPI mounts `frontend/dist/assets` and serves `index.html`).
 
 ### Run Evals
 
